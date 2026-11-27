@@ -14,6 +14,14 @@ The format is roughly speaking 0.MAJOR.MINOR.PATCH.
 ### Removed
 
 
+## [Unreleased]
+### Added
+### Changed
+* Docs are now only deployed when a new release is tagged so the docs site reflects the latest release.
+### Fixed
+### Removed
+
+
 ## [0.12.0] - 2026-11-15
 ### Added
 * Added access to internal Imgui functions via `imgui.internal`. Use these functions sparingly as the API may change in future versions of Imgui.
