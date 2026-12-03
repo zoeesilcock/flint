@@ -33,8 +33,51 @@ pub const Settings = extern struct {
     window_height: u32 = if (INTERNAL) 600 else 1200,
     window_floating: bool = INTERNAL,
     window_on_top: bool = INTERNAL,
+    window_position: WindowPositionSetting = if (INTERNAL) .top_right else .default,
     fullscreen: bool = !INTERNAL,
     frame_rate: FrameRateSetting = .vsync(1),
+};
+
+const WindowPositionSettingType = enum(u32) {
+    default,
+    start,
+    middle,
+    end,
+    manual,
+};
+
+const WindowPositionSetting = extern struct {
+    horizontal: WindowPositionSettingType = .default,
+    vertical: WindowPositionSettingType = .default,
+    horizontal_position: i32 = 0,
+    vertical_position: i32 = 0,
+
+    pub const default: WindowPositionSetting = .{ .horizontal = .default, .vertical = .default };
+
+    pub const top_left: WindowPositionSetting = .{ .horizontal = .start, .vertical = .start };
+    pub const top_middle: WindowPositionSetting = .{ .horizontal = .middle, .vertical = .start };
+    pub const top_right: WindowPositionSetting = .{ .horizontal = .end, .vertical = .start };
+
+    pub const bottom_left: WindowPositionSetting = .{ .horizontal = .start, .vertical = .end };
+    pub const bottom_middle: WindowPositionSetting = .{ .horizontal = .middle, .vertical = .end };
+    pub const bottom_right: WindowPositionSetting = .{ .horizontal = .end, .vertical = .end };
+
+    pub const middle_left: WindowPositionSetting = .{ .horizontal = .start, .vertical = .middle };
+    pub const middle: WindowPositionSetting = .{ .horizontal = .middle, .vertical = .middle };
+    pub const middle_right: WindowPositionSetting = .{ .horizontal = .end, .vertical = .middle };
+
+    pub fn isDefault(self: WindowPositionSetting) bool {
+        return self.horizontal == .default and self.vertical == .default;
+    }
+
+    pub fn manual(horizontal: i32, vertical: i32) WindowPositionSetting {
+        return .{
+            .horizontal = .manual,
+            .horizontal_position = horizontal,
+            .vertical = .manual,
+            .vertical_position = vertical,
+        };
+    }
 };
 
 /// The type of frame rate that the executable applies. The `vsync` setting can fail, in that case it will  fall back

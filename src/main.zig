@@ -46,6 +46,7 @@ pub fn main(init: std.process.Init) !void {
         @panic("SDL_Init failed.");
     }
 
+    // Create window.
     var window_flags: sdl.SDL_WindowFlags = 0;
     if (game_settings.fullscreen) window_flags |= sdl.SDL_WINDOW_FULLSCREEN;
     if (game_settings.window_on_top) window_flags |= sdl.SDL_WINDOW_ALWAYS_ON_TOP;
@@ -56,20 +57,44 @@ pub fn main(init: std.process.Init) !void {
         window_flags,
     ), "Failed to create window.");
 
-    if (INTERNAL) {
-        var num_displays: i32 = 0;
-        const displays = sdl.SDL_GetDisplays(&num_displays);
-        if (num_displays > 0) {
-            const display_mode = sdl.SDL_GetCurrentDisplayMode(displays[0]);
-            const window_offset_x: c_int = WINDOW_DECORATIONS_WIDTH;
-            const window_offset_y: c_int = WINDOW_DECORATIONS_HEIGHT;
+    // Position window.
+    if (!game_settings.window_position.isDefault()) {
+        const display_id = sdl.SDL_GetDisplayForWindow(window);
+        const display_mode = sdl.SDL_GetCurrentDisplayMode(display_id);
+        const window_offset_x: c_int = WINDOW_DECORATIONS_WIDTH;
+        const window_offset_y: c_int = WINDOW_DECORATIONS_HEIGHT;
 
-            _ = sdl.SDL_SetWindowPosition(
-                window,
-                display_mode[0].w - @as(c_int, @intCast(game_settings.window_width)) - window_offset_x,
-                window_offset_y,
-            );
-        }
+        var window_width: c_int = 0;
+        var window_height: c_int = 0;
+        flint.sdl.panic(
+            sdl.SDL_GetWindowSizeInPixels(window, &window_width, &window_height),
+            "Failed to get window size.",
+        );
+
+        var window_position_x: c_int = 0;
+        var window_position_y: c_int = 0;
+        flint.sdl.panic(
+            sdl.SDL_GetWindowPosition(window, &window_position_x, &window_position_y),
+            "Failed to get window position.",
+        );
+
+        window_position_x = switch (game_settings.window_position.horizontal) {
+            .manual => game_settings.window_position.horizontal_position,
+            .start => window_offset_x,
+            .middle => @divFloor(display_mode[0].w - window_width - window_offset_x, 2),
+            .end => display_mode[0].w - window_width - window_offset_x,
+            .default => window_position_x,
+        };
+
+        window_position_y = switch (game_settings.window_position.vertical) {
+            .manual => game_settings.window_position.vertical_position,
+            .start => window_offset_y,
+            .middle => @divFloor(display_mode[0].h - window_width - window_offset_y, 2),
+            .end => display_mode[0].h - window_height - window_offset_y,
+            .default => window_position_y,
+        };
+
+        _ = sdl.SDL_SetWindowPosition(window, window_position_x, window_position_y);
     }
 
     var game_renderer: ?*sdl.SDL_Renderer = null;

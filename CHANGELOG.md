@@ -16,6 +16,7 @@ The format is roughly speaking 0.MAJOR.MINOR.PATCH.
 
 ## [Unreleased]
 ### Added
+* Added a setting to control the initial position of the game window.
 ### Changed
 * Updated SDL to version 3.4.22.
 * Updated imgui to version 1.93.1.
