@@ -10,13 +10,13 @@
             .lazy = true,
         },
         .imgui = .{
-            .url = "git+https://github.com/ocornut/imgui.git#v1.93.0-docking",
-            .hash = "N-V-__8AAIcIiQBQX2RxQFLvaMZafdWRY_FqA7kql4vDWKb0",
+            .url = "git+https://github.com/ocornut/imgui.git#v1.93.1-docking",
+            .hash = "N-V-__8AAF3PiQCq2K6W13KZHTtd1UCAJRJG7v9cfSHVQJMs",
             .lazy = true,
         },
         .dear_bindings = .{
-            .url = "https://github.com/dearimgui/dear_bindings/releases/download/DearBindings_v0.27_ImGui_v1.93.0-docking/DearBindings_v0.27_ImGui_v1.93.0-docking.zip",
-            .hash = "N-V-__8AAPE8gAQW3eTCLATgEXkNrGohR4pQ-0wRaZu49ZRj",
+            .url = "https://github.com/dearimgui/dear_bindings/releases/download/DearBindings_v0.29_ImGui_v1.93.1-docking/DearBindings_v0.29_ImGui_v1.93.1-docking.zip",
+            .hash = "N-V-__8AABfEfAQWhQwmpwTTuGCyyFyCBhO0frIuM2kVpF3l",
             .lazy = true,
         },
         .translate_c = .{

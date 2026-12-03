@@ -18,6 +18,7 @@ The format is roughly speaking 0.MAJOR.MINOR.PATCH.
 ### Added
 ### Changed
 * Updated SDL to version 3.4.22.
+* Updated imgui to version 1.93.1.
 * Docs are now only deployed when a new release is tagged so the docs site reflects the latest release.
 ### Fixed
 ### Removed
