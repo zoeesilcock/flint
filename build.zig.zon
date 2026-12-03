@@ -5,8 +5,8 @@
     .fingerprint = 0x4ab03ee82392c43e,
     .dependencies = .{
         .sdl = .{
-            .url = "git+https://github.com/castholm/SDL.git#v0.6.1+3.4.20",
-            .hash = "sdl-0.6.1+3.4.20-SDL--rskqQH3W9l4AJX-kdZ93M9XuhsqLrUsd2fnUE_X",
+            .url = "git+https://github.com/castholm/SDL.git#v0.6.2+3.4.22",
+            .hash = "sdl-0.6.2+3.4.22-SDL--knSqQHM1d7ZCdXNMmiDwu60a6WPrVQsdOg7CStx",
             .lazy = true,
         },
         .imgui = .{
