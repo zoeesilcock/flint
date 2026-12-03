@@ -137,7 +137,7 @@ pub const Dependencies = struct {
         window: *sdl.SDL_Window,
     };
 
-    /// A batteries included set of dependencies for 2D rendering, preferable in most cases.
+    /// A batteries included set of dependencies for 2D rendering using an SDL renderer.
     pub const Full2D = extern struct {
         allocator: *std.mem.Allocator,
         io: *const std.Io,
@@ -147,7 +147,7 @@ pub const Dependencies = struct {
         internal: Internal = undefined,
     };
 
-    /// A batteries included set of dependencies for 2D rendering, preferable in most cases.
+    /// A batteries included set of dependencies for 2D/3D rendering using SDL GPU.
     pub const Full3D = extern struct {
         allocator: *std.mem.Allocator,
         io: *const std.Io,
