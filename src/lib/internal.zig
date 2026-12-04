@@ -806,7 +806,7 @@ fn inputStruct(
                 inputF32(struct_field_name, field_ptr, getFieldConfig(f32, field_configs, struct_field_name));
             },
             f64 => {
-                inputF32(struct_field_name, field_ptr, getFieldConfig(f64, field_configs, struct_field_name));
+                inputF64(struct_field_name, field_ptr, getFieldConfig(f64, field_configs, struct_field_name));
             },
             u32 => {
                 inputU32(struct_field_name, field_ptr, getFieldConfig(u32, field_configs, struct_field_name));
@@ -959,10 +959,27 @@ pub fn inputF64(heading: ?[*:0]const u8, value: *f64, config: InputConfig) void 
             _ = imgui.ImGui_InputDoubleEx(heading, value, config.f64.step, config.f64.step_fast, "%.2f", 0);
         },
         .Drag => {
-            _ = imgui.ImGui_DragDoubleEx(heading, value, config.f64.step, config.f64.min, config.f64.max, "%.2f", 0);
+            _ = imgui.ImGui_DragScalarEx(
+                heading,
+                imgui.ImGuiDataType_Double,
+                value,
+                @floatCast(config.f64.step),
+                &config.f64.min,
+                &config.f64.max,
+                "%.2f",
+                0,
+            );
         },
         .Slider => {
-            _ = imgui.ImGui_SliderDoubleEx(heading, value, config.f64.min, config.f64.max, "%.2f", 0);
+            _ = imgui.ImGui_SliderScalarEx(
+                heading,
+                imgui.ImGuiDataType_Double,
+                value,
+                &config.f64.min,
+                &config.f64.max,
+                "%.2f",
+                0,
+            );
         },
     }
 }

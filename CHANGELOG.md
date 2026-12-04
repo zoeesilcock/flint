@@ -22,6 +22,7 @@ The format is roughly speaking 0.MAJOR.MINOR.PATCH.
 * Updated imgui to version 1.93.1.
 * Docs are now only deployed when a new release is tagged so the docs site reflects the latest release.
 ### Fixed
+* Fixed incorrect imgui inputs used for f64 values in the inspector.
 ### Removed
 
 
