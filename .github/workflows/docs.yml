@@ -1,7 +1,7 @@
 name: Docs
 on:
   push:
-    tag: ["v*"]
+    tags: ["v*"]
   workflow_dispatch:
 concurrency:
   group: "pages"
