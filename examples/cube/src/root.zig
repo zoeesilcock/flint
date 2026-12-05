@@ -52,9 +52,9 @@ pub const State = struct {
     screen_effect: ScreenEffect = .None,
 
     paused: bool = false,
-    time: u64 = 0,
-    delta_time: u64 = 0,
-    delta_time_actual: u64 = 0,
+    time: f64 = 0,
+    delta_time: f64 = 0,
+    delta_time_actual: f64 = 0,
 
     camera: Camera,
     entities: std.ArrayList(Entity),
@@ -65,21 +65,9 @@ pub const State = struct {
         inspect_game_state: bool = false,
     } else extern struct {} = undefined,
 
-    pub fn currentTime(self: *State) f32 {
-        return @as(f32, @floatFromInt(self.time)) / 1000;
-    }
-
-    pub fn deltaTime(self: *State) f32 {
-        return @as(f32, @floatFromInt(self.delta_time)) / 1000;
-    }
-
-    pub fn deltaTimeActual(self: *State) f32 {
-        return @as(f32, @floatFromInt(self.delta_time_actual)) / 1000;
-    }
-
     pub fn getFragmentUniforms(self: *State) FragmentUniforms {
         return .{
-            .time = self.currentTime(),
+            .time = self.time,
             .screen_effect = @backingInt(self.screen_effect),
         };
     }
@@ -241,7 +229,7 @@ const QUAD_INDICES: []const u16 = &.{
 };
 
 const FragmentUniforms = struct {
-    time: f32,
+    time: f64,
     screen_effect: u32,
 };
 
@@ -262,7 +250,7 @@ pub export fn initFull3D(dependencies: GameLib.Dependencies.Full3D) GameLib.Game
         .dependencies = dependencies,
         .window = dependencies.window,
         .device = dependencies.gpu_device,
-        .time = sdl.SDL_GetTicks(),
+        .time = @as(f64, @floatFromInt(sdl.SDL_GetTicksNS())) / std.time.ns_per_s,
         .camera = undefined,
         .entities = .empty,
     };
@@ -373,15 +361,15 @@ pub export fn processInput(state_ptr: GameLib.GameStatePtr) bool {
     return continue_running;
 }
 
-pub export fn tick(state_ptr: GameLib.GameStatePtr, time: u64, delta_time: u64) void {
+pub export fn tick(state_ptr: GameLib.GameStatePtr, time: GameLib.Time) void {
     const state: *State = @ptrCast(@alignCast(state_ptr));
 
-    state.time = time;
-    state.delta_time_actual = delta_time;
+    state.time = time.time;
+    state.delta_time_actual = time.delta_time;
     state.delta_time = if (state.paused) 0 else state.delta_time_actual;
 
     const test_entity = &state.entities.items[0];
-    test_entity.rotation[Y] += 1 * state.deltaTime();
+    test_entity.rotation[Y] += 1 * @as(f32, @floatCast(state.delta_time));
     if (test_entity.rotation[Y] > 360) {
         test_entity.rotation[Y] -= 360;
     }

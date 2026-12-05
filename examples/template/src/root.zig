@@ -22,8 +22,8 @@ const State = struct {
     fullscreen: bool = false,
 
     // Time.
-    time: u64 = 0,
-    delta_time: u64 = 0,
+    time: f64 = 0,
+    delta_time: f64 = 0,
 
     // Input.
     space_is_down: bool = false,
@@ -31,7 +31,7 @@ const State = struct {
     mouse_position_y: f32 = 0,
     left_mouse_is_down: bool = false,
     left_mouse_pressed: bool = false,
-    left_mouse_last_pressed_time: u64 = 0,
+    left_mouse_last_pressed_time: f64 = 0,
 
     // Assets.
     welcome_sprite: ?AsepriteAsset = null,
@@ -184,7 +184,7 @@ pub export fn processInput(state_ptr: GameLib.GameStatePtr) bool {
 
     if (INTERNAL) {
         if (state.left_mouse_pressed) {
-            if (state.time - state.left_mouse_last_pressed_time < 300) {
+            if (state.time - state.left_mouse_last_pressed_time < 0.3) {
                 // TODO: Check where the double click happened so we know which sprite to open.
                 aseprite.openInAseprite(
                     &state.welcome_sprite.?,
@@ -200,10 +200,10 @@ pub export fn processInput(state_ptr: GameLib.GameStatePtr) bool {
     return continue_running;
 }
 
-pub export fn tick(state_ptr: GameLib.GameStatePtr, time: u64, delta_time: u64) void {
+pub export fn tick(state_ptr: GameLib.GameStatePtr, time: GameLib.Time) void {
     const state: *State = @ptrCast(@alignCast(state_ptr));
-    state.time = time;
-    state.delta_time = delta_time;
+    state.time = time.time;
+    state.delta_time = time.delta_time;
 
     if (INTERNAL) {
         state.internal.output.print("Hello world! Space is down: {s}", .{

@@ -21,6 +21,10 @@ The format is roughly speaking 0.MAJOR.MINOR.PATCH.
 * Updated SDL to version 3.4.22.
 * Updated imgui to version 1.93.1.
 * Docs are now only deployed when a new release is tagged so the docs site reflects the latest release.
+* [Breaking] Changed how time is passed to the game library:
+    * Added unscaled time/delta time.
+    * Changed the units from milliseconds to seconds
+    * Changed the types from u64 to f64.
 ### Fixed
 * Fixed incorrect imgui inputs used for f64 values in the inspector.
 ### Removed

@@ -131,7 +131,7 @@ pub const Entity = struct {
     // Sprite
     frame_index: u32 = 0,
     tint: Color = .{ 0, 0, 0, 0 },
-    duration_shown: f32 = 0,
+    duration_shown: f64 = 0,
     loop_animation: bool = false,
     animation_completed: bool = false,
     current_animation: ?*aseprite.AseTagsChunk = null,
@@ -145,12 +145,12 @@ pub const Entity = struct {
     // Title.
     title_type: TitleType = .NONE,
     has_title_duration: bool = false,
-    duration_remaining: u64 = 0,
+    duration_remaining: f64 = 0,
 
     // Tween.
-    tween_delay: u64 = 0,
-    tween_duration: u64 = 0,
-    tween_time_passed: u64 = 0,
+    tween_delay: f64 = 0,
+    tween_duration: f64 = 0,
+    tween_time_passed: f64 = 0,
     tween_target: EntityId = .{},
     tween_target_component: []const u8 = "",
     tween_target_field: []const u8 = "",
@@ -351,7 +351,7 @@ pub const Entity = struct {
         }
     }
 
-    pub fn checkForCollisions(state: *State, delta_time: f32) CollisionResult {
+    pub fn checkForCollisions(state: *State, delta_time: f64) CollisionResult {
         var result: CollisionResult = .{};
 
         var iter: EntityIterator = .init(&state.entities, .Start);
@@ -360,7 +360,7 @@ pub const Entity = struct {
                 // Check in the Y direction.
                 if (entity.velocity[Y] != 0) {
                     var next_position = entity.position;
-                    next_position[Y] += entity.velocity[Y] * delta_time;
+                    next_position[Y] += entity.velocity[Y] * @as(f32, @floatCast(delta_time));
                     if (entity.collidesWithAnyAt(state, next_position)) |other_entity| {
                         result.vertical = .{ .id = entity.id, .other_id = other_entity.id };
                     }
@@ -369,7 +369,7 @@ pub const Entity = struct {
                 // Check in the X direction.
                 if (entity.velocity[X] != 0) {
                     var next_position = entity.position;
-                    next_position[X] += entity.velocity[X] * delta_time;
+                    next_position[X] += entity.velocity[X] * @as(f32, @floatCast(delta_time));
                     if (entity.collidesWithAnyAt(state, next_position)) |other_entity| {
                         result.horizontal = .{ .id = entity.id, .other_id = other_entity.id };
                     }

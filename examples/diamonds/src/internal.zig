@@ -96,7 +96,7 @@ pub const InternalState = struct {
         self: *InternalState,
         allocator: std.mem.Allocator,
         collision: *const Collision,
-        time: u64,
+        time: f64,
     ) void {
         self.collisions.append(allocator, .{
             .collision = collision.*,
@@ -112,12 +112,12 @@ pub const InternalState = struct {
 const DebugInput = struct {
     left_mouse_down: bool = false,
     left_mouse_pressed: bool = false,
-    left_mouse_last_time: u64 = 0,
+    left_mouse_last_time: f64 = 0,
     left_mouse_last_entity_id: ?EntityId = null,
 
     right_mouse_down: bool = false,
     right_mouse_pressed: bool = false,
-    right_mouse_last_time: u64 = 0,
+    right_mouse_last_time: f64 = 0,
     right_mouse_last_entity_id: ?EntityId = null,
 
     mouse_position: Vector2 = @splat(0),
@@ -131,7 +131,7 @@ const DebugInput = struct {
 
 const DebugCollision = struct {
     collision: Collision,
-    time_added: u64,
+    time_added: f64,
 };
 
 pub fn processInputEvent(state: *State, event: sdl.SDL_Event) void {
@@ -550,15 +550,13 @@ pub fn drawDebugOverlay(state: *State) void {
         while (index > 0) {
             index -= 1;
 
-            const show_time: u64 = 500;
+            const show_time: f64 = 0.5;
             const collision = state.internal.collisions.items[index];
             if (state.time > collision.time_added + show_time) {
                 _ = state.internal.collisions.swapRemove(index);
             } else {
-                const time_remaining: f32 =
-                    @as(f32, @floatFromInt(((collision.time_added + show_time) - state.time))) /
-                    @as(f32, @floatFromInt(show_time));
-                const color: Color = .{ 255, 128, 0, @trunc(255 * time_remaining) };
+                const time_remaining: f64 = ((collision.time_added + show_time) - state.time) / show_time;
+                const color: Color = .{ 255, 128, 0, @intFromFloat(255 * time_remaining) };
                 if (state.getEntity(collision.collision.other_id)) |other_entity| {
                     drawDebugCollider(state.renderer, other_entity, color, scale, offset);
                 }

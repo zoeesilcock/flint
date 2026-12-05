@@ -280,6 +280,10 @@ const AseFrameHeader = struct {
         }
         return result;
     }
+
+    pub fn frameDurationInSeconds(self: *AseFrameHeader) f64 {
+        return @as(f64, @floatFromInt(self.frame_duration)) / 1000;
+    }
 };
 
 const AseChunkHeader = struct {

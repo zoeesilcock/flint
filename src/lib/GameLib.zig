@@ -175,6 +175,16 @@ pub const Dependencies = struct {
 /// ```
 pub const GameStatePtr = *anyopaque;
 
+/// The struct that is passed to the `tick` function, all fields are in seconds. Most use cases should rely on the
+/// scaled times, the unscaled times are relevant when your game uses scaled time (slow motion or fast forward) but
+/// still wants to keep track of how much time has actually passed.
+pub const Time = extern struct {
+    time: f64 = 0,
+    delta_time: f64 = 0,
+    unscaled_time: f64 = 0,
+    unscaled_delta_time: f64 = 0,
+};
+
 /// Called before the game has been initialized. The settings returned will decide what type of init dependencies will
 /// be passed.
 getSettings: *const fn () callconv(.c) Settings = undefined,
@@ -201,7 +211,7 @@ reloaded: *const fn (GameStatePtr, ?*imgui.ImGuiContext) callconv(.c) void = und
 /// Called on every frame, return false from it to exit the game.
 processInput: *const fn (GameStatePtr) callconv(.c) bool = undefined,
 /// Called on every frame, use this to update your game state based on how much time has passed.
-tick: *const fn (GameStatePtr, time: u64, delta_time: u64) callconv(.c) void = undefined,
+tick: *const fn (GameStatePtr, time: Time) callconv(.c) void = undefined,
 /// Called on every frame, use this to draw your game.
 draw: *const fn (GameStatePtr) callconv(.c) void = undefined,
 

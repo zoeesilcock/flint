@@ -269,7 +269,7 @@ pub const MemoryUsageWindow = struct {
 
     memory_usage: [MAX_MEMORY_USAGE_COUNT]u64,
     memory_usage_current_index: u32,
-    memory_usage_last_collected_at: u64,
+    memory_usage_last_collected_at: f64,
     visible: bool,
     position: imgui.ImVec2,
 
@@ -283,7 +283,7 @@ pub const MemoryUsageWindow = struct {
         };
     }
 
-    pub fn recordMemoryUsage(self: *MemoryUsageWindow, time: u64, allocator: *DebugAllocator) void {
+    pub fn recordMemoryUsage(self: *MemoryUsageWindow, time: f64, allocator: *DebugAllocator) void {
         if (self.memory_usage_last_collected_at + MEMORY_USAGE_RECORD_INTERVAL < time) {
             self.memory_usage_last_collected_at = time;
             self.memory_usage_current_index += 1;

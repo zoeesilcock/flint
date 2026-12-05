@@ -9,7 +9,7 @@ const imgui = flint.imgui;
 const internal = if (INTERNAL) @import("internal.zig") else struct {};
 
 pub const std_options: std.Options = .{
-    .log_level = if (INTERNAL) .warn else .err,
+    .log_level = if (INTERNAL) .info else .err,
 };
 
 const GameLib = flint.GameLib;
@@ -49,7 +49,7 @@ pub const WINDOW_HEIGHT: u32 = if (INTERNAL) 600 else 1200;
 const WORLD_WIDTH: u32 = 200;
 const WORLD_HEIGHT: u32 = 150;
 const BALL_VELOCITY: f32 = 64;
-const BALL_HORIZONTAL_BOUNCE_TIME: u64 = 75;
+const BALL_HORIZONTAL_BOUNCE_TIME: f64 = 0.075;
 const BALL_SPAWN = Vector2{ 24, 20 };
 const MAX_LIVES = 3;
 pub const LEVEL_NAME_BUFFER_SIZE: u32 = 128;
@@ -78,11 +78,11 @@ pub const State = struct {
 
     assets: Assets,
 
-    time: u64,
-    delta_time: u64,
-    delta_time_actual: u64,
+    time: f64,
+    delta_time: f64,
+    delta_time_actual: f64,
     input: Input,
-    ball_horizontal_bounce_start_time: u64,
+    ball_horizontal_bounce_start_time: f64,
 
     paused: bool,
     fullscreen: bool,
@@ -116,7 +116,7 @@ pub const State = struct {
 
             .assets = .{},
 
-            .time = sdl.SDL_GetTicks(),
+            .time = @as(f64, @floatFromInt(sdl.SDL_GetTicksNS())) / std.time.ns_per_s,
             .delta_time = 0,
             .delta_time_actual = 0,
             .input = .{},
@@ -142,14 +142,6 @@ pub const State = struct {
         }
 
         return state;
-    }
-
-    pub fn deltaTime(self: *State) f32 {
-        return @as(f32, @floatFromInt(self.delta_time)) / 1000;
-    }
-
-    pub fn deltaTimeActual(self: *State) f32 {
-        return @as(f32, @floatFromInt(self.delta_time_actual)) / 1000;
     }
 
     pub fn getEntity(self: *State, opt_id: ?EntityId) ?*Entity {
@@ -199,7 +191,7 @@ pub const State = struct {
         _ = try addTitle(self, title_type, false, 0);
     }
 
-    pub fn showTitleForDuration(self: *State, title_type: TitleType, duration: u64) !void {
+    pub fn showTitleForDuration(self: *State, title_type: TitleType, duration: f64) !void {
         _ = try addTitle(self, title_type, true, duration);
     }
 
@@ -512,11 +504,11 @@ pub export fn processInput(state_ptr: GameLib.GameStatePtr) bool {
     return continue_running;
 }
 
-pub export fn tick(state_ptr: GameLib.GameStatePtr, time: u64, delta_time_int: u64) void {
+pub export fn tick(state_ptr: GameLib.GameStatePtr, time: GameLib.Time) void {
     const state: *State = @ptrCast(@alignCast(state_ptr));
 
-    state.delta_time_actual = delta_time_int;
-    state.time = time;
+    state.delta_time_actual = time.delta_time;
+    state.time = time.time;
 
     if (!state.paused and !state.pausedDueToTitle() and !state.pausedDueToEditor()) {
         state.delta_time = state.delta_time_actual;
@@ -540,7 +532,7 @@ pub export fn tick(state_ptr: GameLib.GameStatePtr, time: u64, delta_time_int: u
                     .CLEARED => nextLevel(state),
                     .DEATH => {
                         resetBall(state);
-                        state.showTitleForDuration(.GET_READY, 2000) catch @panic("Failed to show Get Ready title");
+                        state.showTitleForDuration(.GET_READY, 2) catch @panic("Failed to show Get Ready title");
                     },
                     .GAME_OVER => restart(state),
                     else => {},
@@ -562,8 +554,7 @@ pub export fn tick(state_ptr: GameLib.GameStatePtr, time: u64, delta_time_int: u
         }
     }
 
-    const delta_time = state.deltaTime();
-    const delta_time_actual = state.deltaTimeActual();
+    const delta_time = state.delta_time;
     const collisions: CollisionResult = Entity.checkForCollisions(state, delta_time);
 
     // Handle vertical collisions.
@@ -618,45 +609,12 @@ pub export fn tick(state_ptr: GameLib.GameStatePtr, time: u64, delta_time_int: u
     while (iter.next()) |entity| {
         // Update transforms.
         if (entity.hasFlag(.has_transform)) {
-            entity.position += entity.velocity * @as(Vector2, @splat(delta_time));
+            entity.position += entity.velocity * @as(Vector2, @splat(@floatCast(delta_time)));
         }
 
         // Update tweens.
         if (entity.hasFlag(.has_tween)) {
-            const total_duration = entity.tween_delay + entity.tween_duration;
-            entity.tween_time_passed += @trunc(delta_time_actual * 1000);
-
-            if (entity.tween_time_passed <= total_duration and entity.tween_delay <= entity.tween_time_passed) {
-                const t: f32 =
-                    @as(f32, @floatFromInt(entity.tween_time_passed - entity.tween_delay)) /
-                    @as(f32, @floatFromInt(entity.tween_duration));
-
-                const type_info = @typeInfo(Entity);
-                if (state.getEntity(entity.tween_target)) |target| {
-                    inline for (type_info.@"struct".field_names) |entity_field_name| {
-                        if (std.mem.eql(u8, entity_field_name, entity.tween_target_field)) {
-                            const current_value = &@field(target, entity_field_name);
-                            switch (@TypeOf(current_value)) {
-                                *f32 => {
-                                    current_value.* = math.lerp(entity.tween_start_value.f32, entity.tween_end_value.f32, t);
-                                },
-                                *Color => {
-                                    current_value.* = .{
-                                        math.lerpU8(entity.tween_start_value.color[R], entity.tween_end_value.color[R], t),
-                                        math.lerpU8(entity.tween_start_value.color[G], entity.tween_end_value.color[G], t),
-                                        math.lerpU8(entity.tween_start_value.color[B], entity.tween_end_value.color[B], t),
-                                        math.lerpU8(entity.tween_start_value.color[A], entity.tween_end_value.color[A], t),
-                                    };
-                                },
-                                else => {},
-                            }
-                        }
-                    }
-                }
-            } else if (entity.tween_time_passed > entity.tween_duration + entity.tween_delay) {
-                // Remove completed tweens.
-                state.removeEntity(entity);
-            }
+            updateTween(state, entity);
         }
 
         // Update sprites.
@@ -674,7 +632,7 @@ pub export fn tick(state_ptr: GameLib.GameStatePtr, time: u64, delta_time_int: u
 
                     entity.duration_shown += delta_time;
 
-                    if (entity.duration_shown * 1000 >= @as(f64, @floatFromInt(current_frame.header.frame_duration))) {
+                    if (entity.duration_shown >= current_frame.header.frameDurationInSeconds()) {
                         var next_frame = entity.frame_index + 1;
                         if (next_frame > to_frame) {
                             if (entity.loop_animation) {
@@ -695,10 +653,10 @@ pub export fn tick(state_ptr: GameLib.GameStatePtr, time: u64, delta_time_int: u
 
     if (isLevelCompleted(state) and state.getEntity(state.current_title_id) == null) {
         if (!INTERNAL) {
-            state.showTitleForDuration(.CLEARED, 2000) catch @panic("Failed to show Cleared title");
+            state.showTitleForDuration(.CLEARED, 2) catch @panic("Failed to show Cleared title");
         } else {
             if (!state.internal.testing_level) {
-                state.showTitleForDuration(.CLEARED, 2000) catch @panic("Failed to show Cleared title");
+                state.showTitleForDuration(.CLEARED, 2) catch @panic("Failed to show Cleared title");
             } else if (state.internal.testing_level) {
                 loadLevel(state, state.internal.currentLevelName()) catch undefined;
             }
@@ -712,9 +670,9 @@ fn handleBallCollision(state: *State, ball: *Entity, block: *Entity) void {
             if (!INTERNAL or !state.internal.testing_level) {
                 state.lives_remaining -= 1;
             }
-            state.showTitleForDuration(.DEATH, 2000) catch @panic("Failed to show Death title");
+            state.showTitleForDuration(.DEATH, 2) catch @panic("Failed to show Death title");
         } else {
-            state.showTitleForDuration(.GAME_OVER, 2000) catch @panic("Failed to show Game Over title");
+            state.showTitleForDuration(.GAME_OVER, 2) catch @panic("Failed to show Game Over title");
             return;
         }
     }
@@ -867,7 +825,7 @@ fn spawnBall(state: *State) !void {
     state.ball_id = entity.id;
 
     resetBall(state);
-    state.showTitleForDuration(.GET_READY, 2000) catch @panic("Failed to show Get Ready title");
+    state.showTitleForDuration(.GET_READY, 2) catch @panic("Failed to show Get Ready title");
 }
 
 fn resetBall(state: *State) void {
@@ -1008,7 +966,7 @@ fn addGameUI(state: *State) !void {
     }
 }
 
-fn addTitle(state: *State, title_type: TitleType, has_duration: bool, duration: u64) !*Entity {
+fn addTitle(state: *State, title_type: TitleType, has_duration: bool, duration: f64) !*Entity {
     state.hideCurrentTitle();
     std.debug.assert(state.current_title_id == null);
 
@@ -1030,7 +988,7 @@ fn addTitle(state: *State, title_type: TitleType, has_duration: bool, duration: 
         .{ .color = .{ 255, 255, 255, 0 } },
         .{ .color = .{ 255, 255, 255, 255 } },
         0,
-        500,
+        0.5,
     );
 
     if (duration > 0) {
@@ -1042,8 +1000,8 @@ fn addTitle(state: *State, title_type: TitleType, has_duration: bool, duration: 
             "tint",
             .{ .color = .{ 255, 255, 255, 255 } },
             .{ .color = .{ 255, 255, 255, 0 } },
-            duration - 500,
-            500,
+            duration - 0.5,
+            0.5,
         );
     }
 
@@ -1057,8 +1015,8 @@ fn addTween(
     comptime field: []const u8,
     start_value: TweenedValue,
     end_value: TweenedValue,
-    delay: u64,
-    duration: u64,
+    delay: f64,
+    duration: f64,
 ) !*Entity {
     var entity: *Entity = state.addEntity();
     entity.addFlag(.has_tween);
@@ -1075,6 +1033,63 @@ fn addTween(
     entity.tween_end_value = end_value;
 
     return entity;
+}
+
+fn updateTween(state: *State, entity: *Entity) void {
+    entity.tween_time_passed += state.delta_time_actual;
+
+    if (entity.tween_time_passed >= entity.tween_delay) {
+        const time_passed: f64 = entity.tween_time_passed - entity.tween_delay;
+        const t: f64 = @min(time_passed / entity.tween_duration, 1);
+
+        const type_info = @typeInfo(Entity);
+        if (state.getEntity(entity.tween_target)) |target| {
+            inline for (type_info.@"struct".field_names) |entity_field_name| {
+                if (std.mem.eql(u8, entity_field_name, entity.tween_target_field)) {
+                    const current_value = &@field(target, entity_field_name);
+                    switch (@TypeOf(current_value)) {
+                        *f32 => {
+                            current_value.* = @floatCast(math.lerp(
+                                entity.tween_start_value.f32,
+                                entity.tween_end_value.f32,
+                                t,
+                            ));
+                        },
+                        *Color => {
+                            current_value.* = .{
+                                math.lerpU8(
+                                    entity.tween_start_value.color[R],
+                                    entity.tween_end_value.color[R],
+                                    t,
+                                ),
+                                math.lerpU8(
+                                    entity.tween_start_value.color[G],
+                                    entity.tween_end_value.color[G],
+                                    t,
+                                ),
+                                math.lerpU8(
+                                    entity.tween_start_value.color[B],
+                                    entity.tween_end_value.color[B],
+                                    t,
+                                ),
+                                math.lerpU8(
+                                    entity.tween_start_value.color[A],
+                                    entity.tween_end_value.color[A],
+                                    t,
+                                ),
+                            };
+                        },
+                        else => {},
+                    }
+                }
+            }
+        }
+
+        if (t >= 1) {
+            // Remove completed tweens.
+            state.removeEntity(entity);
+        }
+    }
 }
 
 pub fn addWall(state: *State, color: ColorComponentValue, block_type: BlockType, position: Vector2) !*Entity {

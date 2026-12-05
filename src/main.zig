@@ -105,6 +105,13 @@ pub fn main(init: std.process.Init) !void {
     var internal_dependencies: GameLib.Dependencies.Internal = undefined;
     var memory_usage_window: ?*flint.internal.MemoryUsageWindow = null;
     var imgui_ini_filename: []const u8 = "";
+    const time_scale: f64 = 1;
+    var time: GameLib.Time = .{};
+    var frame_start_time_ns: u64 = 0;
+    var frame_start_time_s: f64 = 0;
+    var frame_elapsed_time_ns: u64 = 0;
+    var frame_elapsed_time_s: f64 = 0;
+    var previous_frame_start_time_ns: u64 = 0;
 
     // Prepare dependencies.
     const dependency_set: GameLib.DependencySet = try game.getDependcyType();
@@ -225,14 +232,16 @@ pub fn main(init: std.process.Init) !void {
     else
         0;
 
-    var frame_start_time_ms: u64 = 0;
-    var frame_start_time_ns: u64 = 0;
-    var frame_elapsed_time_ns: u64 = 0;
-    var previous_frame_start_time_ns: u64 = 0;
     while (true) {
         frame_start_time_ns = sdl.SDL_GetTicksNS();
-        frame_start_time_ms = frame_start_time_ns / 1_000_000;
-        const delta_time_ms = (frame_start_time_ns - previous_frame_start_time_ns) / 1_000_000;
+        frame_start_time_s = @as(f64, @floatFromInt(frame_start_time_ns)) / std.time.ns_per_s;
+        frame_elapsed_time_ns = frame_start_time_ns - previous_frame_start_time_ns;
+        frame_elapsed_time_s = @as(f64, @floatFromInt(frame_elapsed_time_ns)) / std.time.ns_per_s;
+
+        time.delta_time = frame_elapsed_time_s * time_scale;
+        time.time += time.delta_time;
+        time.unscaled_delta_time = frame_elapsed_time_s;
+        time.unscaled_time += time.unscaled_delta_time;
 
         if (INTERNAL) {
             internal_dependencies.frame_timings_window.addFrameTime(sdl.SDL_GetPerformanceCounter());
@@ -272,7 +281,7 @@ pub fn main(init: std.process.Init) !void {
             }
 
             if (memory_usage_window) |memory_usage| {
-                memory_usage.recordMemoryUsage(frame_start_time_ms, game_gpa);
+                memory_usage.recordMemoryUsage(frame_start_time_s, game_gpa);
             }
         }
 
@@ -280,7 +289,7 @@ pub fn main(init: std.process.Init) !void {
             break;
         }
 
-        game.tick(state, frame_start_time_ms, delta_time_ms);
+        game.tick(state, time);
         if (INTERNAL) {
             internal_dependencies.frame_timings_window.setFrameTime(.tick, sdl.SDL_GetPerformanceCounter());
         }
@@ -293,7 +302,7 @@ pub fn main(init: std.process.Init) !void {
         if (game_settings.frame_rate.type == .fixed) {
             frame_elapsed_time_ns = sdl.SDL_GetTicksNS() - frame_start_time_ns;
             if (frame_elapsed_time_ns < target_frame_time_ns) {
-                sdl.SDL_DelayNS(@intCast(target_frame_time_ns - frame_elapsed_time_ns));
+                sdl.SDL_DelayNS(target_frame_time_ns - frame_elapsed_time_ns);
             }
         }
 
