@@ -750,21 +750,24 @@ fn inspectStructInternal(
                 }
 
                 if (!skip_field) {
-                    const field_ptr = &@field(struct_ptr, struct_field_name);
-                    const field_ptr_info = @typeInfo(@TypeOf(field_ptr.*));
-                    switch (field_ptr_info) {
+                    var field = @field(struct_ptr, struct_field_name);
+                    const field_info = @typeInfo(@TypeOf(field));
+                    const field_ptr = if (field_info == .pointer) field else &field;
+                    switch (field_info) {
                         .pointer => |p| {
-                            if (p.attrs.@"const") {
-                                displayConst(struct_field_name, field_ptr);
-                            } else {
-                                inputStruct(
-                                    struct_field_name,
-                                    field_ptr,
-                                    ignored_fields,
-                                    expand_sections,
-                                    field_configs,
-                                    opt_handle_custom_types,
-                                );
+                            if (p.size != .slice and @typeInfo(p.child) != .@"opaque") {
+                                if (p.attrs.@"const") {
+                                    displayConst(struct_field_name, field_ptr);
+                                } else {
+                                    inputStruct(
+                                        struct_field_name,
+                                        field_ptr,
+                                        ignored_fields,
+                                        expand_sections,
+                                        field_configs,
+                                        opt_handle_custom_types,
+                                    );
+                                }
                             }
                         },
                         else => {
