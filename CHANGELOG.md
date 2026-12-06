@@ -17,6 +17,7 @@ The format is roughly speaking 0.MAJOR.MINOR.PATCH.
 ## [Unreleased]
 ### Added
 * Added a setting to control the initial position of the game window.
+* Added the ability for games to control the rate at which time passes, simplifying the implementation of mechanics like slow motion and fast-forwarding.
 ### Changed
 * Updated SDL to version 3.4.22.
 * Updated imgui to version 1.93.1.

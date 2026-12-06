@@ -105,8 +105,10 @@ pub fn main(init: std.process.Init) !void {
     var internal_dependencies: GameLib.Dependencies.Internal = undefined;
     var memory_usage_window: ?*flint.internal.MemoryUsageWindow = null;
     var imgui_ini_filename: []const u8 = "";
-    const time_scale: f64 = 1;
-    var time: GameLib.Time = .{};
+    var time_scale: f64 = 1;
+    var time: GameLib.Time = .{
+        .time_scale = &time_scale,
+    };
     var frame_start_time_ns: u64 = 0;
     var frame_start_time_s: f64 = 0;
     var frame_elapsed_time_ns: u64 = 0;
@@ -238,6 +240,7 @@ pub fn main(init: std.process.Init) !void {
         frame_elapsed_time_ns = frame_start_time_ns - previous_frame_start_time_ns;
         frame_elapsed_time_s = @as(f64, @floatFromInt(frame_elapsed_time_ns)) / std.time.ns_per_s;
 
+        std.debug.assert(std.math.isFinite(time_scale));
         time.delta_time = frame_elapsed_time_s * time_scale;
         time.time += time.delta_time;
         time.unscaled_delta_time = frame_elapsed_time_s;

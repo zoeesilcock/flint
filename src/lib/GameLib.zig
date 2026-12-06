@@ -183,6 +183,12 @@ pub const Time = extern struct {
     delta_time: f64 = 0,
     unscaled_time: f64 = 0,
     unscaled_delta_time: f64 = 0,
+
+    /// The time scale used to calculate `time` and `delta_time`, exposed to allow the game to control the rate at
+    /// which time passes. Changes take effect on the next frame. Flint applies no clamping, negative values will
+    /// cause `time` to decrease and `delta_time` to be negative. The game should restrict this value based on the
+    /// requirements of the game logic works.
+    time_scale: *f64,
 };
 
 /// Called before the game has been initialized. The settings returned will decide what type of init dependencies will

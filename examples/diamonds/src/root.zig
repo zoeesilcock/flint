@@ -81,6 +81,7 @@ pub const State = struct {
     time: f64,
     delta_time: f64,
     delta_time_actual: f64,
+    time_scale: *f64 = undefined,
     input: Input,
     ball_horizontal_bounce_start_time: f64,
 
@@ -507,6 +508,7 @@ pub export fn processInput(state_ptr: GameLib.GameStatePtr) bool {
 pub export fn tick(state_ptr: GameLib.GameStatePtr, time: GameLib.Time) void {
     const state: *State = @ptrCast(@alignCast(state_ptr));
 
+    state.time_scale = time.time_scale;
     state.delta_time_actual = time.delta_time;
     state.time = time.time;
 
