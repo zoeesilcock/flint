@@ -5,15 +5,17 @@ Building blocks for the game engine your game actually needs.
 
 
 ## Quick start
-To get your own project up and running quickly you can use the project generator to create a new project based on our template. The current template is currently 2D and uses Aseprite for assets, we will add more templates in the future as they become available.
+To get your own project up and running quickly you can use the project generator to create a new project based on our template. The template is currently 2D and uses Aseprite for assets, but it is minimal enough that it's easy to adapt for other use cases. More templates will be added in the future.
 
 ```
-git clone https://github.com/zoeesilcock/flint.git && cd flint
+git clone https://github.com/zoeesilcock/flint.git --branch v0.12.0 && cd flint
 
 zig build new -- ../my_new_project
 
 cd ../my_new_project && zig build run
 ```
+
+This bases the template on the latest release version since that is the version of Flint that it relies on. If you prefer to use the latest unreleased version of Flint you can skip the `--branch` flag and update the Flint dependency on your new project like this: `zig fetch --save git+https://github.com/zoeesilcock/flint.git`.
 
 
 ## Demo
