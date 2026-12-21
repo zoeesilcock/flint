@@ -328,8 +328,11 @@ pub const MemoryUsageWindow = struct {
                     min_value = memory_usage[i];
                 }
             }
+
             var buf: [100]u8 = undefined;
             const min_text = std.fmt.bufPrintSentinel(&buf, "min: {d}", .{min_value}, 0) catch "";
+
+            const graph_size: imgui.ImVec2 = imgui.ImGui_GetContentRegionAvail();
             imgui.ImGui_PlotHistogramEx(
                 "##MemoryUsageGraph",
                 &memory_usage,
@@ -338,7 +341,7 @@ pub const MemoryUsageWindow = struct {
                 min_text.ptr,
                 min_value,
                 max_value,
-                imgui.ImVec2{ .x = 300, .y = 100 },
+                graph_size,
                 @sizeOf(f32),
             );
         }
