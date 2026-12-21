@@ -173,7 +173,7 @@ pub export fn processInput(state_ptr: GameLib.GameStatePtr) bool {
                         }
                     }
                 },
-                // Process your game input here.
+                // Process your keyboard input here.
                 sdl.SDLK_SPACE => {
                     state.space_is_down = is_down;
                 },
@@ -185,7 +185,6 @@ pub export fn processInput(state_ptr: GameLib.GameStatePtr) bool {
     if (INTERNAL) {
         if (state.left_mouse_pressed) {
             if (state.time - state.left_mouse_last_pressed_time < 0.3) {
-                // TODO: Check where the double click happened so we know which sprite to open.
                 aseprite.openInAseprite(
                     &state.welcome_sprite.?,
                     state.dependencies.allocator.*,
