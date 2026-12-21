@@ -38,6 +38,7 @@ const State = struct {
 
     // Internal.
     internal: if (INTERNAL) extern struct {
+        game_state_visible: bool,
         output: *flint.internal.DebugOutputWindow = undefined,
     } else extern struct {} = undefined,
 
@@ -48,6 +49,7 @@ const State = struct {
         };
 
         if (INTERNAL) {
+            state.internal.game_state_visible = true;
             state.internal.output = dependencies.internal.output;
             state.dependencies.internal.output.position = imgui.c.ImVec2{ .x = 5, .y = 41 };
             state.dependencies.internal.frame_timings_window.display_mode = .Average;
@@ -173,6 +175,13 @@ pub export fn processInput(state_ptr: GameLib.GameStatePtr) bool {
                         }
                     }
                 },
+                sdl.SDLK_F3 => {
+                    if (INTERNAL) {
+                        if (is_down) {
+                            state.internal.game_state_visible = !state.internal.game_state_visible;
+                        }
+                    }
+                },
                 // Process your keyboard input here.
                 sdl.SDLK_SPACE => {
                     state.space_is_down = is_down;
@@ -252,7 +261,7 @@ fn drawInternalUI(state: *State) void {
     state.dependencies.internal.memory_usage_window.draw();
 
     // Game state inspector
-    {
+    if (state.internal.game_state_visible) {
         imgui.c.ImGui_SetNextWindowPosEx(
             imgui.c.ImVec2{ .x = 5, .y = 95 },
             imgui.c.ImGuiCond_FirstUseEver,
