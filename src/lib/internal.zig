@@ -265,7 +265,7 @@ pub const FrameTimingsWindow = struct {
 /// This window shows a graph of the memory allocations in the game allocator.
 pub const MemoryUsageWindow = struct {
     const MAX_MEMORY_USAGE_COUNT: u32 = 1000;
-    const MEMORY_USAGE_RECORD_INTERVAL: u64 = 16;
+    const MEMORY_USAGE_RECORD_INTERVAL: f64 = 0.016;
 
     memory_usage: [MAX_MEMORY_USAGE_COUNT]u64,
     memory_usage_current_index: u32,
