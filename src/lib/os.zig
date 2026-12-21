@@ -18,7 +18,7 @@ pub fn loadLibrary(path: []const u8, allocator: std.mem.Allocator) !?LoadedLibra
         result = windows.LoadLibraryExW(path_w, null, 0);
         if (result == null) {
             const error_code = windows.GetLastError();
-            std.log.err(
+            std.log.warn(
                 "Failed to load dynamic library from path {s}, error code: {d} (0x{x})",
                 .{ path, error_code, error_code },
             );
@@ -27,10 +27,10 @@ pub fn loadLibrary(path: []const u8, allocator: std.mem.Allocator) !?LoadedLibra
     } else {
         result = std.DynLib.open(path) catch |err| {
             if (std.mem.span(std.c.dlerror())) |dl_err| {
-                std.log.err("Failed to load dynamic library from path {s},\nreason: {s}", .{ path, dl_err });
+                std.log.warn("Failed to load dynamic library from path {s},\nreason: {s}", .{ path, dl_err });
                 return error.LibraryLoadFailed;
             } else {
-                std.log.err("Failed to load dynamic library from path {s},\nreason: {}", .{ path, err });
+                std.log.warn("Failed to load dynamic library from path {s},\nreason: {}", .{ path, err });
                 return err;
             }
         };
