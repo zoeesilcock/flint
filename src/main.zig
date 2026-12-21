@@ -431,12 +431,10 @@ fn loadDll(io: std.Io, allocator: std.mem.Allocator) !void {
         }
     }
 
-    if (INTERNAL) {
-        var buffer: [1024]u8 = undefined;
-        const lib_path: []const u8 = try std.fmt.bufPrint(&buffer, "{s}{s}", .{ LIB_DEV_DIRECTORY, lib_name });
-        // Try to load the game library from the dev directory first.
-        opt_dyn_lib = flint.os.loadLibrary(lib_path, allocator) catch null;
-    }
+    var buffer: [1024]u8 = undefined;
+    const lib_path: []const u8 = try std.fmt.bufPrint(&buffer, "{s}{s}", .{ LIB_DEV_DIRECTORY, lib_name });
+    // Try to load the game library from the dev directory first.
+    opt_dyn_lib = flint.os.loadLibrary(lib_path, allocator) catch null;
 
     if (opt_dyn_lib == null) {
         // If not found leave it up to the RPath/DLL search order.

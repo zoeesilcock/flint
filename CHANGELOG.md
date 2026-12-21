@@ -28,6 +28,7 @@ The format is roughly speaking 0.MAJOR.MINOR.PATCH.
     * Changed the types from u64 to f64.
 ### Fixed
 * Fixed incorrect imgui inputs used for f64 values in the inspector.
+* Fixed so that using `zig build run` works for non-internal builds by always looking for the library in the `zig-out` directory first.
 ### Removed
 
 
