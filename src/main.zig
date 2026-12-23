@@ -26,7 +26,17 @@ const WINDOW_DECORATIONS_HEIGHT = if (PLATFORM == .windows) 31 else 0;
 
 var game: GameLib = .{};
 var opt_dyn_lib: ?flint.os.LoadedLibrary = null;
-var build_process: ?std.process.Child = null;
+
+const BuildStatus = enum(u8) {
+    idle,
+    running,
+    succeeded,
+    failed,
+};
+
+var build_check_thread: ?std.Thread = null;
+var build_status: std.atomic.Value(BuildStatus) = .init(.idle);
+var change_queued: bool = false;
 var dyn_lib_last_modified: i128 = 0;
 var src_last_modified: i128 = 0;
 var assets_last_modified: i128 = 0;
@@ -253,15 +263,37 @@ pub fn main(init: std.process.Init) !void {
             const code_changed = codeHasChanged(allocator, init.io);
             const dll_changed = dllHasChanged(init.io);
 
-            if (code_changed) {
-                std.log.info("Code changed, rebuilding game library...", .{});
-                _ = try std.process.spawn(init.io, .{ .argv = &.{ "zig", "build", "-Dlib_only" } });
+            var status = build_status.load(.acquire);
+            if (code_changed or change_queued) {
+                if (status == .idle) {
+                    std.log.info("Code changed, rebuilding game library...", .{});
+                    const build_process = try std.process.spawn(init.io, .{
+                        .argv = &.{ "zig", "build", "-Dlib_only" },
+                    });
+                    build_status.store(.running, .release);
+                    change_queued = false;
+                    build_check_thread = try std.Thread.spawn(.{}, checkForBuildCompletion, .{ init.io, build_process });
+                } else {
+                    change_queued = true;
+                }
             }
 
-            if (dll_changed or assets_changed) {
+            status = build_status.load(.acquire);
+            if (status == .succeeded or status == .failed) {
+                std.log.info("Build {t}.", .{status});
+
+                if (build_check_thread) |thread| {
+                    thread.join();
+                    build_check_thread = null;
+                }
+                build_status.store(.idle, .release);
+            }
+
+            const should_reload_dll: bool = dll_changed and (status == .succeeded or status == .idle);
+            if (should_reload_dll or assets_changed) {
                 game.willReload(state);
 
-                if (dll_changed) {
+                if (should_reload_dll) {
                     if (manage_imgui_lifecycle) {
                         imgui.deinit();
                     }
@@ -356,6 +388,16 @@ fn initImgui(
             @floatFromInt(game_settings.window_height),
         );
     }
+}
+
+fn checkForBuildCompletion(io: std.Io, child_process: std.process.Child) void {
+    var process = child_process;
+    const result = process.wait(io) catch |err| {
+        std.log.err("Build process wait failed: {}", .{err});
+        build_status.store(.failed, .release);
+        return;
+    };
+    build_status.store(if (result.success()) .succeeded else .failed, .release);
 }
 
 fn initChangeTimes(allocator: std.mem.Allocator, io: std.Io) void {
