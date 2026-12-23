@@ -36,6 +36,7 @@ const BuildStatus = enum(u8) {
 
 var build_check_thread: ?std.Thread = null;
 var build_status: std.atomic.Value(BuildStatus) = .init(.idle);
+var build_started_at: f64 = 0;
 var change_queued: bool = false;
 var dyn_lib_last_modified: i128 = 0;
 var src_last_modified: i128 = 0;
@@ -270,9 +271,10 @@ pub fn main(init: std.process.Init) !void {
                     const build_process = try std.process.spawn(init.io, .{
                         .argv = &.{ "zig", "build", "-Dlib_only" },
                     });
+                    build_started_at = @as(f64, @floatFromInt(sdl.SDL_GetTicksNS())) / std.time.ns_per_s;
                     build_status.store(.running, .release);
-                    change_queued = false;
                     build_check_thread = try std.Thread.spawn(.{}, checkForBuildCompletion, .{ init.io, build_process });
+                    change_queued = false;
                 } else {
                     change_queued = true;
                 }
@@ -280,7 +282,8 @@ pub fn main(init: std.process.Init) !void {
 
             status = build_status.load(.acquire);
             if (status == .succeeded or status == .failed) {
-                std.log.info("Build {t}.", .{status});
+                const build_completed_at = @as(f64, @floatFromInt(sdl.SDL_GetTicksNS())) / std.time.ns_per_s;
+                std.log.info("Build {t} in {d:0.2}s.", .{ status, (build_completed_at - build_started_at) });
 
                 if (build_check_thread) |thread| {
                     thread.join();
