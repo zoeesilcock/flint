@@ -439,7 +439,6 @@ fn checkForChangesInDirectory(allocator: std.mem.Allocator, io: std.Io, path: []
             if (stat.mtime.nanoseconds > last_change.*) {
                 last_change.* = stat.mtime.nanoseconds;
                 result = true;
-                break;
             }
         }
     }
