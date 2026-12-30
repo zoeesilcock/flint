@@ -262,9 +262,9 @@ pub fn main(init: std.process.Init) !void {
             internal_dependencies.frame_timings_window.addFrameTime(sdl.SDL_GetPerformanceCounter());
 
             const code_changed = codeHasChanged(allocator, init.io);
-            var status = build_status.load(.acquire);
+            var current_build_status = build_status.load(.acquire);
             if (code_changed or change_queued) {
-                if (status == .idle) {
+                if (current_build_status == .idle) {
                     std.log.info("Code changed, rebuilding game library...", .{});
                     const build_process = try std.process.spawn(init.io, .{
                         .argv = &.{ "zig", "build", "-Dlib_only" },
@@ -278,10 +278,11 @@ pub fn main(init: std.process.Init) !void {
                 }
             }
 
-            status = build_status.load(.acquire);
-            if (status == .succeeded or status == .failed) {
+            current_build_status = build_status.load(.acquire);
+            if (current_build_status == .succeeded or current_build_status == .failed) {
                 const build_completed_at = @as(f64, @floatFromInt(sdl.SDL_GetTicksNS())) / std.time.ns_per_s;
-                std.log.info("Build {t} in {d:0.2}s.", .{ status, (build_completed_at - build_started_at) });
+                const build_duration = build_completed_at - build_started_at;
+                std.log.info("Build {t} in {d:0.2}s.", .{ current_build_status, build_duration });
 
                 if (build_check_thread) |thread| {
                     thread.join();
@@ -293,7 +294,8 @@ pub fn main(init: std.process.Init) !void {
             const assets_changed = assetsHaveChanged(allocator, init.io);
             const dll_changed = dllHasChanged(init.io);
             const should_reload_dll: bool =
-                (dll_changed or dll_reload_queued) and (status == .succeeded or status == .idle);
+                (dll_changed or dll_reload_queued) and
+                (current_build_status == .succeeded or current_build_status == .idle);
 
             if (!should_reload_dll and dll_changed) {
                 // Queue the DLL reload when the DLL change is identified before the build completion is identified.
