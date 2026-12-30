@@ -38,6 +38,7 @@ var build_check_thread: ?std.Thread = null;
 var build_status: std.atomic.Value(BuildStatus) = .init(.idle);
 var build_started_at: f64 = 0;
 var change_queued: bool = false;
+var dll_reload_queued: bool = false;
 var dyn_lib_last_modified: i128 = 0;
 var src_last_modified: i128 = 0;
 var assets_last_modified: i128 = 0;
@@ -260,10 +261,7 @@ pub fn main(init: std.process.Init) !void {
         if (INTERNAL) {
             internal_dependencies.frame_timings_window.addFrameTime(sdl.SDL_GetPerformanceCounter());
 
-            const assets_changed = assetsHaveChanged(allocator, init.io);
             const code_changed = codeHasChanged(allocator, init.io);
-            const dll_changed = dllHasChanged(init.io);
-
             var status = build_status.load(.acquire);
             if (code_changed or change_queued) {
                 if (status == .idle) {
@@ -292,11 +290,21 @@ pub fn main(init: std.process.Init) !void {
                 build_status.store(.idle, .release);
             }
 
-            const should_reload_dll: bool = dll_changed and (status == .succeeded or status == .idle);
+            const assets_changed = assetsHaveChanged(allocator, init.io);
+            const dll_changed = dllHasChanged(init.io);
+            const should_reload_dll: bool =
+                (dll_changed or dll_reload_queued) and (status == .succeeded or status == .idle);
+
+            if (!should_reload_dll and dll_changed) {
+                // Queue the DLL reload when the DLL change is identified before the build completion is identified.
+                dll_reload_queued = true;
+            }
+
             if (should_reload_dll or assets_changed) {
                 game.willReload(state);
 
                 if (should_reload_dll) {
+                    dll_reload_queued = false;
                     if (manage_imgui_lifecycle) {
                         imgui.deinit();
                     }
