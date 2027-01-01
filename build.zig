@@ -254,15 +254,19 @@ pub fn addFlintExecutable(
         .root_module = module,
     });
 
-    if (target.result.os.tag.isDarwin()) {
-        exe.root_module.addRPathSpecial("@loader_path/lib");
-        exe.root_module.addRPathSpecial("@loader_path");
-    } else if (target.result.os.tag == .linux) {
-        exe.root_module.addRPathSpecial("$ORIGIN/lib");
-        exe.root_module.addRPathSpecial("$ORIGIN");
-    }
+    addRPaths(target, exe.root_module);
 
     return exe;
+}
+
+fn addRPaths(target: std.Build.ResolvedTarget, module: *std.Build.Module) void {
+    if (target.result.os.tag.isDarwin()) {
+        module.addRPathSpecial("@loader_path/lib");
+        module.addRPathSpecial("@loader_path");
+    } else if (target.result.os.tag == .linux) {
+        module.addRPathSpecial("$ORIGIN/lib");
+        module.addRPathSpecial("$ORIGIN");
+    }
 }
 
 fn linkSDL(
@@ -371,7 +375,6 @@ fn createImGuiModule(
     };
     const IMGUI_C_FLAGS: []const []const u8 = &.{
         "-std=c++11",
-        "-fvisibility=hidden",
     };
     if (b.lazyDependency("sdl", .{
         .target = target,
@@ -389,6 +392,7 @@ fn createImGuiModule(
             const dcimgui_sdl = b.addLibrary(.{
                 .name = "dcimgui_sdl",
                 .root_module = module,
+                .linkage = .dynamic,
             });
 
             dcimgui_sdl.root_module.link_libcpp = true;
@@ -396,6 +400,8 @@ fn createImGuiModule(
             module.addIncludePath(imgui_dep.path(""));
             module.addIncludePath(imgui_dep.path("backends/"));
             module.addIncludePath(dear_bindings_dep.path(""));
+            module.linkLibrary(sdl_dep.artifact("SDL3"));
+            addRPaths(target, module);
             dcimgui_sdl.installHeadersDirectory(
                 dear_bindings_dep.path(""),
                 "",

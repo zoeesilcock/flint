@@ -27,6 +27,7 @@ The format is roughly speaking 0.MAJOR.MINOR.PATCH.
     * Added unscaled time/delta time.
     * Changed the units from milliseconds to seconds
     * Changed the types from u64 to f64.
+* Changed imgui from static linking to dynamic linking to avoid including it in both the library and the executable, and reduce build times when iterating with hot reload.
 ### Fixed
 * Fixed incorrect imgui inputs used for f64 values in the inspector.
 * Fixed so that using `zig build run` works for non-internal builds by always looking for the library in the `zig-out` directory first.
