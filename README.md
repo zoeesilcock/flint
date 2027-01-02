@@ -1,7 +1,7 @@
 # Flint
-*Strike your own engine*
-
 Building blocks for the game engine your game actually needs.
+
+Flint is for game developers who want fast iteration, game-specific tooling, and control over their technology. Its building blocks are also useful for other types of visual tools, simulations, and visualizations.
 
 
 ## Quick start
@@ -90,6 +90,10 @@ This project aims to identify and implement tools needed to create bespoke game 
     * We chose Dear ImGui since it's very widely used, but may replace it with something like [DVUI](https://github.com/david-vanderson/dvui) in the future.
 * **Open source**\
     We prefer the freedom to use our tools however we like without arbitrary rules, licensing fees, vendor lock-in or rug pulls.
+
+### Further reading
+* [Introducing Flint](https://zoeetrope.com/posts/introducing_flint.html) - An overview of the Flint's architecture, features, and design choices.
+* [Flint's origin story](https://zoeetrope.com/posts/flints_origin_story.html) - The experiences and ideas that led to Flint.
 
 
 ## Development
